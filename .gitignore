@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+kb_store/versions/
+kb_store/quarantine/
+kb_store/monitoring.db
+kb_store/pipeline_state.db
+kb_store/active_state.json
+faiss_index/
+*.log

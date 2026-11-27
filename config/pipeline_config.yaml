@@ -1,0 +1,34 @@
+pipeline:
+  timezone: "UTC"
+  schedule_time_utc: "02:00"
+  maintenance_window:
+    enabled: true
+    start_utc: "01:00"
+    end_utc: "04:00"
+    allowed_weekdays: [0, 1, 2, 3, 4, 5, 6]
+  retry_backoff_minutes: [15, 30, 60]
+  health_check_window_minutes: 5
+  health_thresholds:
+    max_error_rate: 0.25
+    max_avg_latency_ms: 2500.0
+    min_avg_confidence: 0.35
+  duplicate_similarity_threshold: 0.95
+  max_file_size_mb: 25
+  allowed_extensions: [".csv", ".txt", ".md", ".json", ".pdf", ".docx"]
+  quarantine_on_prompt_injection: true
+
+quality_gate:
+  min_accuracy: 0.70
+  min_grounding: 0.65
+  max_accuracy_drop: 0.02
+  max_grounding_drop: 0.02
+  eval_suite_path: "config/kb_eval_suite.json"
+
+retrieval:
+  top_k: 4
+  score_threshold: 0.25
+  low_confidence_threshold: 0.35
+
+security:
+  default_role: "customer"
+  mask_logs: true

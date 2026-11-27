@@ -1,0 +1,75 @@
+"""Configuration models and YAML loader for the chatbot pipeline."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List
+
+import yaml
+from pydantic import BaseModel, Field
+
+
+class MaintenanceWindowConfig(BaseModel):
+    enabled: bool = True
+    start_utc: str = "01:00"
+    end_utc: str = "04:00"
+    allowed_weekdays: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])
+
+
+class HealthThresholdsConfig(BaseModel):
+    max_error_rate: float = 0.25
+    max_avg_latency_ms: float = 2500.0
+    min_avg_confidence: float = 0.35
+
+
+class PipelineSettings(BaseModel):
+    timezone: str = "UTC"
+    schedule_time_utc: str = "02:00"
+    maintenance_window: MaintenanceWindowConfig = Field(default_factory=MaintenanceWindowConfig)
+    retry_backoff_minutes: List[int] = Field(default_factory=lambda: [15, 30, 60])
+    health_check_window_minutes: int = 5
+    health_thresholds: HealthThresholdsConfig = Field(default_factory=HealthThresholdsConfig)
+    duplicate_similarity_threshold: float = 0.95
+    max_file_size_mb: int = 25
+    allowed_extensions: List[str] = Field(
+        default_factory=lambda: [".csv", ".txt", ".md", ".json", ".pdf", ".docx"]
+    )
+    quarantine_on_prompt_injection: bool = True
+
+
+class QualityGateSettings(BaseModel):
+    min_accuracy: float = 0.70
+    min_grounding: float = 0.65
+    max_accuracy_drop: float = 0.02
+    max_grounding_drop: float = 0.02
+    eval_suite_path: str = "config/kb_eval_suite.json"
+
+
+class RetrievalSettings(BaseModel):
+    top_k: int = 4
+    score_threshold: float = 0.25
+    low_confidence_threshold: float = 0.35
+
+
+class SecuritySettings(BaseModel):
+    default_role: str = "customer"
+    mask_logs: bool = True
+
+
+class AppConfig(BaseModel):
+    pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
+    quality_gate: QualityGateSettings = Field(default_factory=QualityGateSettings)
+    retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
+    security: SecuritySettings = Field(default_factory=SecuritySettings)
+
+
+def load_config(config_path: str | Path | None = None) -> AppConfig:
+    """Load YAML pipeline configuration with Pydantic defaults."""
+    if config_path is None:
+        base_dir = Path(__file__).resolve().parent.parent
+        config_path = base_dir / "config" / "pipeline_config.yaml"
+    path = Path(config_path)
+    if not path.exists():
+        return AppConfig()
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return AppConfig.model_validate(data)

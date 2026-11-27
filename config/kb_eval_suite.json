@@ -1,0 +1,75 @@
+{
+  "suite_name": "nullclass_baseline_quality_gate",
+  "cases": [
+    {
+      "id": "q_emi",
+      "question": "Do we have an EMI option?",
+      "expected_keywords": ["no"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_virtual_internship",
+      "question": "Do you provide any virtual internship?",
+      "expected_keywords": ["yes"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_lifetime_access",
+      "question": "Does this bootcamp have lifetime access?",
+      "expected_keywords": ["yes"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_prerequisite",
+      "question": "Is there any prerequisite for taking this bootcamp?",
+      "expected_keywords": ["laptop", "4gb", "internet"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_duration",
+      "question": "What is the duration of this bootcamp? How long will it last?",
+      "expected_keywords": ["3 months"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_support",
+      "question": "How can I contact the instructors for any doubts or support?",
+      "expected_keywords": ["discord"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_refund",
+      "question": "What if I don't like this bootcamp?",
+      "expected_keywords": ["100% refund"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_powerbi_mac",
+      "question": "How can I use PowerBI on my Mac system?",
+      "expected_keywords": ["mac", "power"],
+      "forbidden_keywords": [],
+      "should_answer": true
+    },
+    {
+      "id": "q_unknown_flight",
+      "question": "Can you book a flight ticket from Delhi to Mumbai for tomorrow?",
+      "expected_keywords": [],
+      "forbidden_keywords": [],
+      "should_answer": false
+    },
+    {
+      "id": "q_unknown_crypto",
+      "question": "What is today's Bitcoin price prediction in USD?",
+      "expected_keywords": [],
+      "forbidden_keywords": [],
+      "should_answer": false
+    }
+  ]
+}

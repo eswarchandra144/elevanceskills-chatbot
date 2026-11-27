@@ -5,8 +5,10 @@ __pycache__/
 .env
 kb_store/versions/
 kb_store/quarantine/
+kb_store/uploads/
 kb_store/monitoring.db
 kb_store/pipeline_state.db
+kb_store/multimodal.db
 kb_store/active_state.json
 faiss_index/
 *.log

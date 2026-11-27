@@ -17,11 +17,13 @@ if str(ROOT_DIR) not in sys.path:
 from src.kb_pipeline import KnowledgeBasePipeline  # noqa: E402
 from src.langchain_helper import create_vector_db, get_pipeline, get_qa_chain  # noqa: E402
 from src.monitoring import utc_now  # noqa: E402
+from src.multimodal_ocr import MultimodalProcessor  # noqa: E402
 from src.security import ActorContext, UnauthorizedError  # noqa: E402
 
 st.set_page_config(page_title="ElevanceSkills Customer Service Chatbot", page_icon="🤖", layout="wide")
 
 pipeline: KnowledgeBasePipeline = get_pipeline()
+multimodal = MultimodalProcessor(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
 if pipeline.get_active_version_id() is None and (ROOT_DIR / "dataset" / "dataset.csv").exists():
     create_vector_db(force_activate=True)
 
@@ -53,8 +55,8 @@ with st.sidebar:
         except UnauthorizedError as exc:
             st.error(f"Access Denied (403): {exc}")
 
-tab_chat, tab_pipeline, tab_monitoring = st.tabs(
-    ["💬 Chatbot", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
+tab_chat, tab_multimodal, tab_pipeline, tab_monitoring = st.tabs(
+    ["💬 Chatbot", "📎 Multimodal & OCR", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
 )
 
 with tab_chat:
@@ -90,6 +92,54 @@ with tab_chat:
         if sources:
             with st.expander("Source Citations"):
                 st.dataframe(pd.DataFrame(sources), use_container_width=True)
+
+with tab_multimodal:
+    st.subheader("Multimodal Invoice, Screenshot, PDF & Product Image Support")
+    mm_message = st.text_area(
+        "Customer Message",
+        placeholder="Example: My order ORD-4821 on 2026-11-20 for $149.00 for AI Bootcamp Pro showed ERR-502.",
+    )
+    mm_col1, mm_col2 = st.columns([2, 1])
+    with mm_col1:
+        mm_file = st.file_uploader(
+            "Upload Screenshot, Invoice, PDF, or Product Image",
+            type=None,
+            key="mm_uploader",
+        )
+    with mm_col2:
+        sim_slow = st.checkbox("Simulate >30s Processing Delay", value=False)
+        sim_expired = st.button("Run Retention Cleanup (+25h)")
+        if sim_expired:
+            purged = multimodal.purge_expired_uploads(now=utc_now() + timedelta(hours=25))
+            st.info(f"Retention cleanup deleted {len(purged)} expired file(s).")
+
+    if st.button("Analyze Message & Attachment"):
+        result = multimodal.analyze_submission(
+            message=mm_message,
+            filename=mm_file.name if mm_file else None,
+            raw_bytes=mm_file.getvalue() if mm_file else None,
+            actor=actor,
+            now=utc_now(),
+            simulated_elapsed_seconds=35.0 if sim_slow else None,
+        )
+        if result.status == "verified":
+            st.success(result.response_text)
+        elif result.status in {"needs_clarification", "needs_clearer_file", "queued_background"}:
+            st.warning(result.response_text)
+        else:
+            st.error(result.response_text)
+
+        st.json(result.to_dict())
+
+    mm_jobs = multimodal.list_jobs()
+    if mm_jobs:
+        st.markdown("**Background Queue (>30s Requests)**")
+        st.dataframe(pd.DataFrame(mm_jobs), use_container_width=True)
+        queued_ids = [j["job_id"] for j in mm_jobs if j["status"] == "queued"]
+        if queued_ids and st.button("Process Next Queued Job"):
+            done = multimodal.process_queued_job(queued_ids[0], now=utc_now())
+            st.success(done.notification)
+            st.json(done.to_dict())
 
 with tab_pipeline:
     st.subheader("1. Upload Document to Knowledge Base (`dataset/`)")

@@ -1,66 +1,35 @@
+# Real-Time Gen AI Customer Service Chatbot
 
-# Generatve AI Q&A: Question and Answer System Based on Google Palm LLM and Langchain for E-learning company  
+An original production extension of the Nullclass / ElevanceSkills training FAQ chatbot (`customer_service_chatbot_LLM`), built cleanly on top of the baseline FAQ dataset (`dataset/dataset.csv`) with offline-first retrieval, security guardrails, multimodal verification, and automated evaluation suites.
 
-This is an end to end LLM project based on Google Palm and Langchain. We are building a Q&A system for an e-learning company called Nullclass.Nullclass sells data related courses and virtual internships. They have thousands of learners who uses discord server or email to ask questions. This system will provide a streamlit based user interface for students where they can ask questions and get answers. 
+## Implemented Capabilities
 
+### Baseline + Task 1: Production Knowledge Base Update, Monitoring & Rollback Pipeline
+- **Incremental Ingestion:** Processes only new or modified documents (`.csv`, `.txt`, `.md`, `.json`, `.pdf`, `.docx`) using SHA-256 content hashes in SQLite (`kb_store/pipeline_state.db`).
+- **Duplicate Detection & Quarantine:** Detects duplicate files and near-duplicate records (`rapidfuzz`) and quarantines corrupted, empty, unsupported, schema-invalid, or prompt-injected documents under `kb_store/quarantine/`.
+- **Immutable Versioning & Quality Gates:** Builds versioned FAISS indexes (`kb_store/versions/vXXXX/`), evaluates accuracy and grounding against `config/kb_eval_suite.json`, and rejects updates that degrade quality.
+- **Maintenance Window, Retries & Auto-Rollback:** Activates approved updates during the configured maintenance window, schedules failed updates for retry after **15, 30, and 60 minutes** (`APScheduler` + deterministic scheduler tick), and rolls back automatically if health checks fail within **5 minutes** of activation.
+- **Security & Telemetry:** Enforces role-based access control (`customer`, `support_agent`, `kb_editor`, `admin`), blocks prompt injections, masks PII/secrets (`mask_sensitive_data`), and logs latency, failures, confidence, and escalations in `kb_store/monitoring.db`.
 
-## Project Highlights
+### Task 2: Multimodal Support & OCR Evidence Verification
+- **Multi-Format Analysis:** Processes customer messages alongside screenshots, invoices, PDFs (native text + scanned pages via `pymupdf`), and product images using `RapidOCR`.
+- **Structured Field Extraction & Cross-Checking:** Extracts order IDs, dates, amounts, product details, and error codes without inventing missing fields, and flags conflicts or blurry/low-quality images.
+- **File Security & PII Masking:** Validates magic bytes and blocks unsafe/active payloads as well as prompt-injection instructions hidden inside images or image metadata while masking PII/payment data in logs.
+- **30-Second Background Queue & Retention Cleanup:** Offloads requests exceeding 30 seconds into a persistent background queue with customer notifications, and deletes uploaded files automatically after the configured retention period.
 
-- Use a real CSV file of FAQs that Nullclass company is using right now. 
-- Their human staff will use this file to assist their course learners.
-- We will build an LLM based question and answer system that can reduce the workload of their human staff.
-- Students should be able to use this system to ask questions directly and get answers within seconds
+## Setup & Local Execution
 
-
-
-## Installation
-
-1.Clone this repository to your local machine using:
-
-```bash
-  git clone https://github.com/aslin72/customer_service_chatbot_LLM.git
-```
-2.Navigate to the project directory:
-
-```bash
-  cd customer_service_chatbot_LLM
-```
-3. Install the required dependencies using pip:
-
-```bash
-  pip install -r requirements.txt
-```
-4.Acquire an api key through makersuite.google.com and put it in .env file
-
-```bash
-  GOOGLE_API_KEY="your_api_key_here"
-```
-## Usage
-
-1. Run the Streamlit app by executing:
-```bash
-streamlit run main.py
-
-```
-
-2.The web app will open in your browser.
-
-- To create a knowledebase of FAQs, click on Create Knolwedge Base button. It will take some time before knowledgebase is created so please wait.
-
-- Once knowledge base is created you will see a directory called faiss_index in your current folder
-
-- Now you are ready to ask questions. Type your question in Question box and hit Enter
-
-## Sample Questions
-  - Do you guys provide internship and also do you offer EMI payments?
-  - Do you have javascript course?
-  - Should I learn power bi or tableau?
-  - I've a MAC computer. Can I use powerbi on it?
-  - I don't see power pivot. how can I enable it?
-
-## Project Structure
-
-- main.py: The main Streamlit application script.
-- langchain_helper.py: This has all the langchain code
-- requirements.txt: A list of required Python packages for the project.
-- .env: Configuration file for storing your Google API key.
+1. Create/activate the Python 3.11 virtual environment and install dependencies:
+   ```powershell
+   uv venv .venv --python 3.11
+   uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+   ```
+2. Optional: Copy `.env.example` to `.env` and add `GOOGLE_API_KEY` if you want Gemini phrasing; otherwise the app runs 100% locally without external API keys.
+3. Run the Streamlit app:
+   ```powershell
+   .venv\Scripts\streamlit.exe run src\main.py
+   ```
+4. Run the automated test suites:
+   ```powershell
+   .venv\Scripts\python.exe -m pytest tests -v
+   ```

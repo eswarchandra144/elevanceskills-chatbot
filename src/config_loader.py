@@ -56,11 +56,25 @@ class SecuritySettings(BaseModel):
     mask_logs: bool = True
 
 
+class MultimodalSettings(BaseModel):
+    allowed_extensions: List[str] = Field(
+        default_factory=lambda: [".png", ".jpg", ".jpeg", ".webp", ".pdf"]
+    )
+    max_file_size_mb: int = 15
+    processing_timeout_seconds: float = 30.0
+    retention_hours: int = 24
+    min_laplacian_variance: float = 45.0
+    min_ocr_confidence: float = 0.45
+    min_image_width: int = 40
+    min_image_height: int = 40
+
+
 class AppConfig(BaseModel):
     pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
     quality_gate: QualityGateSettings = Field(default_factory=QualityGateSettings)
     retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
+    multimodal: MultimodalSettings = Field(default_factory=MultimodalSettings)
 
 
 def load_config(config_path: str | Path | None = None) -> AppConfig:

@@ -32,3 +32,14 @@ retrieval:
 security:
   default_role: "customer"
   mask_logs: true
+
+multimodal:
+  allowed_extensions: [".png", ".jpg", ".jpeg", ".webp", ".pdf"]
+  max_file_size_mb: 15
+  processing_timeout_seconds: 30.0
+  retention_hours: 24
+  min_laplacian_variance: 45.0
+  min_ocr_confidence: 0.45
+  min_image_width: 40
+  min_image_height: 40
+

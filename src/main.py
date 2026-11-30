@@ -18,6 +18,7 @@ from src.kb_pipeline import KnowledgeBasePipeline  # noqa: E402
 from src.langchain_helper import create_vector_db, get_pipeline, get_qa_chain  # noqa: E402
 from src.monitoring import utc_now  # noqa: E402
 from src.multimodal_ocr import MultimodalProcessor  # noqa: E402
+from src.policy_rag import PolicyRAGAssistant, verify_response_claims  # noqa: E402
 from src.security import ActorContext, UnauthorizedError  # noqa: E402
 from src.ticket_workflow import TicketWorkflowManager  # noqa: E402
 
@@ -26,6 +27,7 @@ st.set_page_config(page_title="ElevanceSkills Customer Service Chatbot", page_ic
 pipeline: KnowledgeBasePipeline = get_pipeline()
 multimodal = MultimodalProcessor(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
 ticket_mgr = TicketWorkflowManager(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
+policy_rag = PolicyRAGAssistant(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
 if pipeline.get_active_version_id() is None and (ROOT_DIR / "dataset" / "dataset.csv").exists():
     create_vector_db(force_activate=True)
 
@@ -57,8 +59,8 @@ with st.sidebar:
         except UnauthorizedError as exc:
             st.error(f"Access Denied (403): {exc}")
 
-tab_chat, tab_multimodal, tab_tickets, tab_pipeline, tab_monitoring = st.tabs(
-    ["💬 Chatbot", "📎 Multimodal & OCR", "🎫 Support Tickets & SLA", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
+tab_chat, tab_rag, tab_multimodal, tab_tickets, tab_pipeline, tab_monitoring = st.tabs(
+    ["💬 Chatbot", "📚 Policy & Temporal RAG", "📎 Multimodal & OCR", "🎫 Support Tickets & SLA", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
 )
 
 with tab_chat:
@@ -94,6 +96,57 @@ with tab_chat:
         if sources:
             with st.expander("Source Citations"):
                 st.dataframe(pd.DataFrame(sources), use_container_width=True)
+
+with tab_rag:
+    st.subheader("Metadata-Aware, Temporal & Policy-Gated RAG Assistant")
+    rag_c1, rag_c2, rag_c3 = st.columns([3, 1, 1])
+    with rag_c1:
+        rag_query = st.text_input(
+            "Ask a product, policy, FAQ, or troubleshooting question",
+            placeholder="Examples: 'What is the current refund policy?' or 'What was the refund policy on 2025-03-10?'",
+            key="rag_query",
+        )
+    with rag_c2:
+        rag_region = st.selectbox("Region Filter", ["(Auto)", "global", "IN", "US", "EU"])
+    with rag_c3:
+        rag_as_of = st.text_input("Optional Historical Date (YYYY-MM-DD)", value="", key="rag_as_of")
+
+    if st.button("Ask Policy RAG Assistant") and rag_query:
+        rag_res = policy_rag.answer_question(
+            rag_query,
+            actor=actor,
+            region=None if rag_region == "(Auto)" else rag_region,
+            as_of_date=rag_as_of.strip() or None,
+            now=utc_now(),
+        )
+        if rag_res.status == "answered":
+            st.success(rag_res.answer)
+        elif rag_res.status == "ambiguous_clarification":
+            st.warning(rag_res.answer)
+        else:
+            st.error(rag_res.answer)
+
+        rc1, rc2, rc3, rc4 = st.columns(4)
+        rc1.metric("Status", rag_res.status)
+        rc2.metric("Reference Date", rag_res.reference_date)
+        rc3.metric("Confidence", f"{rag_res.confidence:.2f}")
+        rc4.metric("Historical Query", "Yes" if rag_res.is_historical_query else "No")
+
+        if rag_res.citations:
+            st.markdown("**Source Citations & Metadata**")
+            st.dataframe(pd.DataFrame(rag_res.citations), width="stretch")
+        if rag_res.superseded_versions:
+            with st.expander("Superseded / Older Applicable Policies"):
+                st.dataframe(pd.DataFrame(rag_res.superseded_versions), width="stretch")
+
+        with st.expander("Unsupported Claim Verifier"):
+            st.json(
+                {
+                    "supported": rag_res.claim_verification.supported if rag_res.claim_verification else True,
+                    "grounding_score": rag_res.claim_verification.grounding_score if rag_res.claim_verification else 1.0,
+                    "unsupported_claims": rag_res.claim_verification.unsupported_claims if rag_res.claim_verification else [],
+                }
+            )
 
 with tab_multimodal:
     st.subheader("Multimodal Invoice, Screenshot, PDF & Product Image Support")

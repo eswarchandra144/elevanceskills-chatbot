@@ -23,6 +23,11 @@ An original production extension of the Nullclass / ElevanceSkills training FAQ 
 - **Business-Calendar SLA & Runtime Updates:** Tracks business-minute SLAs excluding configured weekends and holidays, emits a warning at **75%** SLA consumption, auto-escalates on breach, and supports admin-only runtime SLA rule updates.
 - **Deduplication, Grouping & Masked Handoff:** Groups related issues, separates unrelated issues into distinct tickets, detects duplicate open requests, and produces PII-masked handoff summaries.
 
+### Task 4: Metadata-Aware, Temporal & Access-Controlled RAG Assistant
+- **Metadata Indexing (`src/policy_rag.py` & `dataset/knowledge_docs/policies.json`):** Indexes product documents, FAQs, policies, and troubleshooting guides with `version`, `product`, `region`, `access_level`, `effective_date`, and `expiry_date`.
+- **Temporal & Conflict Resolution:** Ignores future and expired policies for current questions, retrieves the active policy for customer-specified historical dates, and selects the latest applicable policy version when documents conflict (or asks for clarification when equally ranked policies conflict).
+- **Citations, Refusal & Guardrails:** Enforces RBAC access filtering, includes mandatory inline + structured citations, refuses when evidence is missing, detects unsupported claims (`verify_response_claims`), and strips/ignores malicious instructions embedded inside documents.
+
 ## Setup & Local Execution
 
 1. Create/activate the Python 3.11 virtual environment and install dependencies:

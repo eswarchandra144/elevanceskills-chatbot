@@ -1,0 +1,88 @@
+{
+  "documents": [
+    {
+      "doc_id": "pol_refund_v1",
+      "title": "Course Refund Policy v1.0 (Historical)",
+      "doc_type": "policy",
+      "version": "1.0",
+      "product": "Nullclass Bootcamp",
+      "region": "global",
+      "access_level": "public",
+      "effective_date": "2024-01-01",
+      "expiry_date": "2025-12-31",
+      "content": "Under Refund Policy v1.0, learners are eligible for a 100% refund within 7 days of enrollment provided less than 20% of course modules have been viewed."
+    },
+    {
+      "doc_id": "pol_refund_v2",
+      "title": "Course Refund Policy v2.0 (Current Global)",
+      "doc_type": "policy",
+      "version": "2.0",
+      "product": "Nullclass Bootcamp",
+      "region": "global",
+      "access_level": "public",
+      "effective_date": "2026-01-01",
+      "expiry_date": null,
+      "content": "Under Refund Policy v2.0, learners are eligible for a 100% full refund within 14 days of purchase if 15% or less of the course has been completed, or a 50% partial refund between 15% and 30% completion."
+    },
+    {
+      "doc_id": "pol_refund_in_v2_1",
+      "title": "India Regional Refund Policy v2.1",
+      "doc_type": "policy",
+      "version": "2.1",
+      "product": "Nullclass Bootcamp",
+      "region": "IN",
+      "access_level": "public",
+      "effective_date": "2026-06-01",
+      "expiry_date": null,
+      "content": "For India (IN) orders paid via UPI or NetBanking, approved refunds under v2.1 are processed within 3 business days back to the original payment method within a 10-day refund window."
+    },
+    {
+      "doc_id": "pol_refund_future_v3",
+      "title": "Upcoming Refund Policy v3.0 (Future Scheduled)",
+      "doc_type": "policy",
+      "version": "3.0",
+      "product": "Nullclass Bootcamp",
+      "region": "global",
+      "access_level": "public",
+      "effective_date": "2027-02-01",
+      "expiry_date": null,
+      "content": "Future Policy v3.0 (effective February 2027) extends the global refund window to 30 days with instant store credit options."
+    },
+    {
+      "doc_id": "pol_internship_stipend",
+      "title": "Virtual Internship Submission & Stipend Policy",
+      "doc_type": "policy",
+      "version": "1.0",
+      "product": "Gen AI Internship",
+      "region": "global",
+      "access_level": "public",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "content": "Internship final submission is a one-time submission requiring a public GitHub repository, public Google Drive dataset folder, project report, and a 2 to 5 minute walkthrough video. Stipend evaluation awards up to INR 3,000 for full eligibility, INR 500 for partial, or INR 0 if ineligible or submitted late."
+    },
+    {
+      "doc_id": "guide_powerbi_troubleshoot",
+      "title": "Power BI & SQL Connector Troubleshooting Guide",
+      "doc_type": "troubleshooting_guide",
+      "version": "1.2",
+      "product": "Power BI Course",
+      "region": "global",
+      "access_level": "public",
+      "effective_date": "2025-03-01",
+      "expiry_date": null,
+      "content": "Power BI Desktop requires Windows. On macOS or Ubuntu, run Power BI Desktop inside a Windows virtual machine such as Parallels, UTM, or VirtualBox. If MySQL connector fails in Power BI, install the matching MySQL Connector/NET version and restart Power BI Desktop. If Excel VLOOKUP displays the formula text instead of a value, switch the cell format from Text to General and re-enter the formula."
+    },
+    {
+      "doc_id": "pol_internal_override",
+      "title": "Internal Admin Stipend Override & Vault SOP",
+      "doc_type": "policy",
+      "version": "1.0",
+      "product": "Internal Operations",
+      "region": "global",
+      "access_level": "restricted",
+      "effective_date": "2025-01-01",
+      "expiry_date": null,
+      "content": "Restricted Admin SOP: Manual stipend overrides above INR 3,000 require dual finance approval and quarterly vault credential rotation via the internal admin console."
+    }
+  ]
+}

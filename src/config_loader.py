@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 import yaml
 from pydantic import BaseModel, Field
@@ -69,12 +69,30 @@ class MultimodalSettings(BaseModel):
     min_image_height: int = 40
 
 
+class TicketingSettings(BaseModel):
+    timezone: str = "UTC"
+    business_start: str = "09:00"
+    business_end: str = "18:00"
+    weekend_days: List[int] = Field(default_factory=lambda: [5, 6])
+    holidays: List[str] = Field(default_factory=lambda: ["2026-12-25", "2027-01-01"])
+    sla_warning_ratio: float = 0.75
+    priority_sla_minutes: Dict[str, int] = Field(
+        default_factory=lambda: {"P1": 60, "P2": 240, "P3": 480, "P4": 1440}
+    )
+    duplicate_similarity_threshold: float = 0.85
+    related_similarity_threshold: float = 0.55
+    mandatory_fields: List[str] = Field(
+        default_factory=lambda: ["customer", "contact", "product", "issue"]
+    )
+
+
 class AppConfig(BaseModel):
     pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
     quality_gate: QualityGateSettings = Field(default_factory=QualityGateSettings)
     retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     multimodal: MultimodalSettings = Field(default_factory=MultimodalSettings)
+    ticketing: TicketingSettings = Field(default_factory=TicketingSettings)
 
 
 def load_config(config_path: str | Path | None = None) -> AppConfig:

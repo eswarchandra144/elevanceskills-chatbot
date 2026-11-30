@@ -43,3 +43,20 @@ multimodal:
   min_image_width: 40
   min_image_height: 40
 
+ticketing:
+  timezone: "UTC"
+  business_start: "09:00"
+  business_end: "18:00"
+  weekend_days: [5, 6]
+  holidays: ["2026-12-25", "2027-01-01"]
+  sla_warning_ratio: 0.75
+  priority_sla_minutes:
+    P1: 60
+    P2: 240
+    P3: 480
+    P4: 1440
+  duplicate_similarity_threshold: 0.85
+  related_similarity_threshold: 0.55
+  mandatory_fields: ["customer", "contact", "product", "issue"]
+
+

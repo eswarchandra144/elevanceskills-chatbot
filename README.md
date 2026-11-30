@@ -17,6 +17,12 @@ An original production extension of the Nullclass / ElevanceSkills training FAQ 
 - **File Security & PII Masking:** Validates magic bytes and blocks unsafe/active payloads as well as prompt-injection instructions hidden inside images or image metadata while masking PII/payment data in logs.
 - **30-Second Background Queue & Retention Cleanup:** Offloads requests exceeding 30 seconds into a persistent background queue with customer notifications, and deletes uploaded files automatically after the configured retention period.
 
+### Task 3: Structured Support Ticket Workflow, Routing & SLA Engine
+- **Field Extraction & Clarification (`src/ticket_workflow.py`):** Extracts customer name, contact details, order IDs, products, issue summary, and evidence from unresolved conversations and prompts for missing mandatory details without inventing fields.
+- **Priority & Skill/Workload Routing:** Computes `P1`–`P4` priority from severity, sentiment, waiting time, customer impact, and SLA rules, and routes tickets by agent skill, availability, workload balance, and business hours (including `on_call_queue`, `after_hours_next_business_day`, and `unavailable_team_fallback`).
+- **Business-Calendar SLA & Runtime Updates:** Tracks business-minute SLAs excluding configured weekends and holidays, emits a warning at **75%** SLA consumption, auto-escalates on breach, and supports admin-only runtime SLA rule updates.
+- **Deduplication, Grouping & Masked Handoff:** Groups related issues, separates unrelated issues into distinct tickets, detects duplicate open requests, and produces PII-masked handoff summaries.
+
 ## Setup & Local Execution
 
 1. Create/activate the Python 3.11 virtual environment and install dependencies:

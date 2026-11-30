@@ -204,3 +204,22 @@ def mask_structure(value: Any) -> Any:
 def mask_fields_in_text_lines(lines: Iterable[str]) -> List[str]:
     """Mask an iterable of log lines."""
     return [mask_sensitive_data(line) for line in lines]
+
+
+def extract_contact_details(text: str) -> tuple[str | None, str | None]:
+    """Extract first email address and phone number from free-form text."""
+    if not text:
+        return None, None
+    em = _EMAIL_RE.search(text)
+    email = em.group(0).strip() if em else None
+    ph = _INTL_PHONE_RE.search(text) or _PHONE_RE.search(text)
+    phone = ph.group(0).strip() if ph else None
+    return email, phone
+
+
+def strip_contact_pii(text: str) -> str:
+    """Remove email addresses and phone numbers from text for preamble/content checks."""
+    cleaned = _EMAIL_RE.sub("", text or "")
+    cleaned = _INTL_PHONE_RE.sub("", cleaned)
+    cleaned = _PHONE_RE.sub("", cleaned)
+    return cleaned

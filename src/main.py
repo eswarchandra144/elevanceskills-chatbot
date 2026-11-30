@@ -19,11 +19,13 @@ from src.langchain_helper import create_vector_db, get_pipeline, get_qa_chain  #
 from src.monitoring import utc_now  # noqa: E402
 from src.multimodal_ocr import MultimodalProcessor  # noqa: E402
 from src.security import ActorContext, UnauthorizedError  # noqa: E402
+from src.ticket_workflow import TicketWorkflowManager  # noqa: E402
 
 st.set_page_config(page_title="ElevanceSkills Customer Service Chatbot", page_icon="🤖", layout="wide")
 
 pipeline: KnowledgeBasePipeline = get_pipeline()
 multimodal = MultimodalProcessor(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
+ticket_mgr = TicketWorkflowManager(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
 if pipeline.get_active_version_id() is None and (ROOT_DIR / "dataset" / "dataset.csv").exists():
     create_vector_db(force_activate=True)
 
@@ -55,8 +57,8 @@ with st.sidebar:
         except UnauthorizedError as exc:
             st.error(f"Access Denied (403): {exc}")
 
-tab_chat, tab_multimodal, tab_pipeline, tab_monitoring = st.tabs(
-    ["💬 Chatbot", "📎 Multimodal & OCR", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
+tab_chat, tab_multimodal, tab_tickets, tab_pipeline, tab_monitoring = st.tabs(
+    ["💬 Chatbot", "📎 Multimodal & OCR", "🎫 Support Tickets & SLA", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
 )
 
 with tab_chat:
@@ -140,6 +142,95 @@ with tab_multimodal:
             done = multimodal.process_queued_job(queued_ids[0], now=utc_now())
             st.success(done.notification)
             st.json(done.to_dict())
+
+with tab_tickets:
+    st.subheader("Unresolved Conversation → Structured Support Tickets & SLA Routing")
+    t_col1, t_col2 = st.columns([2, 1])
+    with t_col1:
+        conv_text = st.text_area(
+            "Unresolved Conversation Text",
+            placeholder="Example: My name is Eswar Chandra, email eswar@example.com. 1) My invoice ORD-4821 for Python was double charged INR 1499. 2) Separately, I cannot install Power BI on Mac.",
+            height=120,
+        )
+    with t_col2:
+        wait_mins = st.number_input("Waiting Time (minutes)", min_value=0, max_value=1000, value=15)
+        impact_lvl = st.selectbox("Customer Impact", ["single_user", "blocked_deadline", "financial_loss", "multi_user", "enterprise"])
+        t_time_mode = st.radio(
+            "Ticket Timestamp Mode",
+            ["Inside Business Hours (Mon 10:00 UTC)", "After Hours (Mon 22:00 UTC)", "Current UTC Time"],
+            key="t_time_mode",
+        )
+        if t_time_mode.startswith("Inside"):
+            t_now = datetime(2026, 11, 30, 10, 0, tzinfo=timezone.utc)
+        elif t_time_mode.startswith("After"):
+            t_now = datetime(2026, 11, 30, 22, 0, tzinfo=timezone.utc)
+        else:
+            t_now = utc_now()
+
+    if st.button("Convert to Support Ticket(s)"):
+        t_res = ticket_mgr.create_tickets_from_conversation(
+            conv_text,
+            waiting_minutes=float(wait_mins),
+            customer_impact=impact_lvl,
+            actor=actor,
+            now=t_now,
+        )
+        if t_res.status == "needs_missing_info":
+            st.warning(t_res.clarification_prompt)
+        elif t_res.status == "duplicate_detected":
+            st.info(f"Duplicate detected — linked to existing ticket {t_res.duplicate_of}")
+        else:
+            st.success(f"Ticket workflow status: {t_res.status} (grouped={t_res.grouped_count}, tickets={len(t_res.tickets)})")
+        st.json({"status": t_res.status, "missing_fields": t_res.missing_fields, "tickets": t_res.tickets})
+
+    st.divider()
+    sla_c1, sla_c2 = st.columns(2)
+    with sla_c1:
+        st.markdown("**Runtime SLA Rules & Evaluation**")
+        cur_rules = ticket_mgr.get_sla_rules()
+        new_p2 = st.number_input("Runtime P2 SLA (business minutes)", min_value=15, max_value=2880, value=int(cur_rules.priority_sla_minutes.get("P2", 240)))
+        new_holiday = st.text_input("Holidays (comma-separated YYYY-MM-DD)", value=",".join(cur_rules.holidays))
+        if st.button("Apply Runtime SLA Rules"):
+            try:
+                hols = [h.strip() for h in new_holiday.split(",") if h.strip()]
+                updated_r = ticket_mgr.update_sla_rules(
+                    {"priority_sla_minutes": {"P2": int(new_p2)}, "holidays": hols},
+                    actor=actor,
+                    now=utc_now(),
+                )
+                st.success(f"Updated runtime SLA: P2={updated_r.priority_sla_minutes['P2']}m, holidays={updated_r.holidays}")
+            except UnauthorizedError as exc:
+                st.error(f"Access Denied (403): {exc}")
+        if st.button("Simulate +200 Business Minutes SLA Check"):
+            evals = ticket_mgr.evaluate_open_tickets_sla(now=t_now + timedelta(minutes=200))
+            st.dataframe(pd.DataFrame(evals), use_container_width=True)
+
+    with sla_c2:
+        st.markdown("**Support Agents & Workload**")
+        st.dataframe(pd.DataFrame(ticket_mgr.list_agents()), use_container_width=True)
+
+    all_tickets = ticket_mgr.list_tickets()
+    if all_tickets:
+        st.markdown("**Tickets & Masked Handoff Summaries**")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "ticket_id": t["ticket_id"],
+                        "priority": t["priority"],
+                        "score": t["priority_score"],
+                        "status": t["status"],
+                        "agent": t["assigned_agent_id"],
+                        "queue": t["routing_queue"],
+                        "sla_status": t["sla_status"],
+                        "dups": t["duplicate_count"],
+                        "handoff_summary": t["handoff_summary"],
+                    }
+                    for t in all_tickets
+                ]
+            ),
+            use_container_width=True,
+        )
 
 with tab_pipeline:
     st.subheader("1. Upload Document to Knowledge Base (`dataset/`)")

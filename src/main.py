@@ -17,9 +17,11 @@ if str(ROOT_DIR) not in sys.path:
 from src.kb_pipeline import KnowledgeBasePipeline  # noqa: E402
 from src.langchain_helper import create_vector_db, get_pipeline, get_qa_chain  # noqa: E402
 from src.monitoring import utc_now  # noqa: E402
-from src.multimodal_ocr import MultimodalProcessor  # noqa: E402
+from src.multilingual_ocr import MultimodalProcessor  # noqa: E402
+from src.multilingual_sessions import MultilingualChatManager  # noqa: E402
 from src.policy_rag import PolicyRAGAssistant, verify_response_claims  # noqa: E402
 from src.security import ActorContext, UnauthorizedError  # noqa: E402
+from src.sentiment_escalation import SentimentEscalationEngine  # noqa: E402
 from src.ticket_workflow import TicketWorkflowManager  # noqa: E402
 
 st.set_page_config(page_title="ElevanceSkills Customer Service Chatbot", page_icon="🤖", layout="wide")
@@ -28,6 +30,13 @@ pipeline: KnowledgeBasePipeline = get_pipeline()
 multimodal = MultimodalProcessor(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
 ticket_mgr = TicketWorkflowManager(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
 policy_rag = PolicyRAGAssistant(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
+sentiment_engine = SentimentEscalationEngine(project_root=ROOT_DIR, monitoring=pipeline.monitoring)
+multilingual_mgr = MultilingualChatManager(
+    project_root=ROOT_DIR,
+    monitoring=pipeline.monitoring,
+    rag=policy_rag,
+    sentiment_engine=sentiment_engine,
+)
 if pipeline.get_active_version_id() is None and (ROOT_DIR / "dataset" / "dataset.csv").exists():
     create_vector_db(force_activate=True)
 
@@ -59,8 +68,8 @@ with st.sidebar:
         except UnauthorizedError as exc:
             st.error(f"Access Denied (403): {exc}")
 
-tab_chat, tab_rag, tab_multimodal, tab_tickets, tab_pipeline, tab_monitoring = st.tabs(
-    ["💬 Chatbot", "📚 Policy & Temporal RAG", "📎 Multimodal & OCR", "🎫 Support Tickets & SLA", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
+tab_chat, tab_multilingual, tab_rag, tab_multimodal, tab_tickets, tab_pipeline, tab_monitoring = st.tabs(
+    ["💬 Chatbot", "🌐 Multilingual & Sentiment", "📚 Policy & Temporal RAG", "📎 Multimodal & OCR", "🎫 Support Tickets & SLA", "⚙️ KB Pipeline & Rollback", "📊 Monitoring & Security"]
 )
 
 with tab_chat:
@@ -96,6 +105,76 @@ with tab_chat:
         if sources:
             with st.expander("Source Citations"):
                 st.dataframe(pd.DataFrame(sources), use_container_width=True)
+
+with tab_multilingual:
+    st.subheader("Multilingual Assistant (EN / ES / HI / FR), Sentiment & 24h Session Manager")
+    ml_c1, ml_c2, ml_c3 = st.columns(3)
+    with ml_c1:
+        ml_customer_id = st.text_input("Customer ID (Session Isolation)", value="cust_eswar", key="ml_cust_id")
+    with ml_c2:
+        ml_offset_min = st.number_input("Simulated Time Offset (minutes)", min_value=0, max_value=3000, value=0, key="ml_offset")
+    with ml_c3:
+        ml_after_hours = st.checkbox("Simulate After-Hours (22:30 UTC)", value=False, key="ml_after_hours")
+
+    base_sim = datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc) if ml_after_hours else utc_now()
+    sim_ts = base_sim + timedelta(minutes=int(ml_offset_min))
+
+    ml_msg = st.text_area(
+        "Message (English, Spanish, Hindi/Hinglish, French, or mixed-language)",
+        placeholder="Examples: 'Hola, ¿cuál es la política de reembolso para mi pedido ORD-4821?' or 'Mera order ORD-4821 ka refund kab milega?'",
+        key="ml_msg",
+    )
+    b1, b2, b3 = st.columns(3)
+    with b1:
+        send_ml = st.button("Send Multilingual Message")
+    with b2:
+        if st.button("Check >15m Unresolved Escalations"):
+            escs = sentiment_engine.check_time_escalations(now=sim_ts, actor=actor)
+            st.info(f"Triggered {len(escs)} time-based escalation(s).")
+            if escs:
+                st.json(escs)
+    with b3:
+        if st.button("Run 30m Session Expiry Sweep"):
+            exp_sids = multilingual_mgr.expire_inactive_sessions(now=sim_ts)
+            st.info(f"Expired {len(exp_sids)} inactive session(s).")
+
+    if send_ml and ml_msg.strip():
+        turn = multilingual_mgr.handle_message(
+            customer_id=ml_customer_id.strip() or "cust_guest",
+            message=ml_msg,
+            actor=actor,
+            now=sim_ts,
+        )
+        if turn.escalated:
+            st.error(turn.reply)
+        elif turn.status == "clarification_requested":
+            st.warning(turn.reply)
+        else:
+            st.success(turn.reply)
+
+        m1, m2, m3, m4, m5 = st.columns(5)
+        m1.metric("Language", f"{turn.detected_language} ({turn.language_confidence:.2f})")
+        m2.metric("Sentiment", f"{turn.sentiment} ({turn.sentiment_confidence:.2f})")
+        m3.metric("Session Action", turn.session_action)
+        m4.metric("Context Msgs", turn.context_message_count)
+        m5.metric("Escalated", "Yes" if turn.escalated else "No")
+
+        with st.expander("Preserved Entities & Normalized Query"):
+            st.json(
+                {
+                    "session_id": turn.session_id,
+                    "detected_languages": turn.detected_languages,
+                    "language_switched": turn.language_switched,
+                    "normalized_query": turn.normalized_query,
+                    "preserved_entities": turn.preserved_entities,
+                    "restored_summary": turn.restored_summary,
+                }
+            )
+
+    escalations = sentiment_engine.list_escalations()
+    if escalations:
+        st.markdown("**Recorded Escalations (Reason, Condition & Masked Summary)**")
+        st.dataframe(pd.DataFrame(escalations), width="stretch")
 
 with tab_rag:
     st.subheader("Metadata-Aware, Temporal & Policy-Gated RAG Assistant")

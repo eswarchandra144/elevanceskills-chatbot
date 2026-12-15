@@ -26,7 +26,16 @@ An original production extension of the Nullclass / ElevanceSkills training FAQ 
 ### Task 4: Metadata-Aware, Temporal & Access-Controlled RAG Assistant
 - **Metadata Indexing (`src/policy_rag.py` & `dataset/knowledge_docs/policies.json`):** Indexes product documents, FAQs, policies, and troubleshooting guides with `version`, `product`, `region`, `access_level`, `effective_date`, and `expiry_date`.
 - **Temporal & Conflict Resolution:** Ignores future and expired policies for current questions, retrieves the active policy for customer-specified historical dates, and selects the latest applicable policy version when documents conflict (or asks for clarification when equally ranked policies conflict).
-- **Citations, Refusal & Guardrails:** Enforces RBAC access filtering, includes mandatory inline + structured citations, refuses when evidence is missing, detects unsupported claims (`verify_response_claims`), and strips/ignores malicious instructions embedded inside documents.
+- **Citations, Refusal & Guardrails:** Enforces RBAC access filtering, includes mandatory inline + structured citations, refuses when evidence is missing, detects unsupported claims (`verify_response_claims`), and strips/ignores malicious instructions embedded documents.
+
+### Task 5: Multilingual Sentiment Analysis & Escalation Engine
+- **6-Class Multilingual Sentiment (`src/sentiment_escalation.py`):** Identifies `positive`, `neutral`, `negative`, `frustrated`, `urgent`, and `sarcastic` messages across English, Spanish, Hindi/Hinglish, and French using current text plus conversation history and generates confidence scores.
+- **Policy-Preserving Tone & Escalation:** Adapts response tone without changing policy facts, triggers immediate escalation on repeated negative messages, high-risk issues (account compromise, duplicate payment, legal threats — even when phrased calmly), and unresolved negative conversations exceeding **15 minutes**.
+- **After-Hours Queueing & Audit:** Routes urgent after-hours complaints to `on_call_queue` and normal complaints to `next_working_day_queue`, recording escalation reason, activated condition, and PII-masked conversation summary.
+
+### Task 6: Multilingual Support & 24-Hour Session Management
+- **3+ Additional Languages & Normalization (`src/multilingual_sessions.py`):** Supports English plus Spanish (`es`), Hindi/Hinglish (`hi`), and French (`fr`), handling code-switching, mid-chat language switching, spelling errors, transliterated inputs, multiple requests, and user corrections.
+- **Entity Preservation & Session Lifecycle:** Preserves exact customer names, order IDs, dates, and product codes, retains >= 10 messages of context per isolated `(customer_id, session_id)`, requests clarification on low language/intent confidence, expires sessions after **30 minutes** of inactivity, and restores conversation summaries if the customer returns within **24 hours** (otherwise starts a fresh session).
 
 ## Setup & Local Execution
 

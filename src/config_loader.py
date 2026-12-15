@@ -86,6 +86,27 @@ class TicketingSettings(BaseModel):
     )
 
 
+class SentimentSettings(BaseModel):
+    repeated_negative_threshold: int = 2
+    unresolved_escalation_minutes: int = 15
+    timezone: str = "UTC"
+    business_start: str = "09:00"
+    business_end: str = "18:00"
+    weekend_days: List[int] = Field(default_factory=lambda: [5, 6])
+    holidays: List[str] = Field(default_factory=lambda: ["2026-12-25", "2027-01-01"])
+
+
+class MultilingualSettings(BaseModel):
+    default_language: str = "en"
+    supported_languages: List[str] = Field(default_factory=lambda: ["en", "es", "hi", "fr"])
+    min_language_confidence: float = 0.55
+    min_intent_confidence: float = 0.25
+    context_window_messages: int = 24
+    inactivity_timeout_minutes: int = 30
+    summary_restore_hours: int = 24
+    typo_fuzzy_threshold: float = 0.78
+
+
 class AppConfig(BaseModel):
     pipeline: PipelineSettings = Field(default_factory=PipelineSettings)
     quality_gate: QualityGateSettings = Field(default_factory=QualityGateSettings)
@@ -93,6 +114,8 @@ class AppConfig(BaseModel):
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     multimodal: MultimodalSettings = Field(default_factory=MultimodalSettings)
     ticketing: TicketingSettings = Field(default_factory=TicketingSettings)
+    sentiment: SentimentSettings = Field(default_factory=SentimentSettings)
+    multilingual: MultilingualSettings = Field(default_factory=MultilingualSettings)
 
 
 def load_config(config_path: str | Path | None = None) -> AppConfig:

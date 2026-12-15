@@ -10,6 +10,8 @@ kb_store/monitoring.db
 kb_store/pipeline_state.db
 kb_store/multimodal.db
 kb_store/tickets.db
+kb_store/sentiment.db
+kb_store/sessions.db
 kb_store/active_state.json
 faiss_index/
 *.log

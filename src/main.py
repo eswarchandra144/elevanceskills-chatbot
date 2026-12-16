@@ -41,7 +41,7 @@ if pipeline.get_active_version_id() is None and (ROOT_DIR / "dataset" / "dataset
     create_vector_db(force_activate=True)
 
 st.title("CUSTOMER SERVICE CHATBOT 🤖")
-st.caption("Built on the Nullclass/Training FAQ project — Production KB Update, Monitoring & Rollback Pipeline")
+st.caption("Built on the customer_service_chatbot_LLM training project: KB pipeline, OCR, tickets, policy RAG, sentiment, and multilingual sessions")
 
 # Sidebar: Role / Access Control + System Status
 with st.sidebar:
@@ -59,7 +59,7 @@ with st.sidebar:
 
     api_status = "Gemini API Connected" if os.getenv("GOOGLE_API_KEY") else "Local Offline Mode (No API Key Needed)"
     st.caption(f"LLM Mode: {api_status}")
-    st.caption(f"Maintenance Window (UTC): {pipeline.config.pipeline.maintenance_window.start_utc}–{pipeline.config.pipeline.maintenance_window.end_utc}")
+    st.caption(f"Maintenance Window (UTC): {pipeline.config.pipeline.maintenance_window.start_utc} to {pipeline.config.pipeline.maintenance_window.end_utc}")
 
     if st.button("Create / Sync Knowledgebase"):
         try:
@@ -104,7 +104,7 @@ with tab_chat:
         sources = response.get("source_documents", [])
         if sources:
             with st.expander("Source Citations"):
-                st.dataframe(pd.DataFrame(sources), use_container_width=True)
+                st.dataframe(pd.DataFrame(sources), width="stretch")
 
 with tab_multilingual:
     st.subheader("Multilingual Assistant (EN / ES / HI / FR), Sentiment & 24h Session Manager")
@@ -268,7 +268,7 @@ with tab_multimodal:
     mm_jobs = multimodal.list_jobs()
     if mm_jobs:
         st.markdown("**Background Queue (>30s Requests)**")
-        st.dataframe(pd.DataFrame(mm_jobs), use_container_width=True)
+        st.dataframe(pd.DataFrame(mm_jobs), width="stretch")
         queued_ids = [j["job_id"] for j in mm_jobs if j["status"] == "queued"]
         if queued_ids and st.button("Process Next Queued Job"):
             done = multimodal.process_queued_job(queued_ids[0], now=utc_now())
@@ -276,7 +276,7 @@ with tab_multimodal:
             st.json(done.to_dict())
 
 with tab_tickets:
-    st.subheader("Unresolved Conversation → Structured Support Tickets & SLA Routing")
+    st.subheader("Unresolved Conversation to Structured Support Tickets and SLA Routing")
     t_col1, t_col2 = st.columns([2, 1])
     with t_col1:
         conv_text = st.text_area(
@@ -310,7 +310,7 @@ with tab_tickets:
         if t_res.status == "needs_missing_info":
             st.warning(t_res.clarification_prompt)
         elif t_res.status == "duplicate_detected":
-            st.info(f"Duplicate detected — linked to existing ticket {t_res.duplicate_of}")
+            st.info(f"Duplicate detected, linked to existing ticket {t_res.duplicate_of}")
         else:
             st.success(f"Ticket workflow status: {t_res.status} (grouped={t_res.grouped_count}, tickets={len(t_res.tickets)})")
         st.json({"status": t_res.status, "missing_fields": t_res.missing_fields, "tickets": t_res.tickets})
@@ -335,11 +335,11 @@ with tab_tickets:
                 st.error(f"Access Denied (403): {exc}")
         if st.button("Simulate +200 Business Minutes SLA Check"):
             evals = ticket_mgr.evaluate_open_tickets_sla(now=t_now + timedelta(minutes=200))
-            st.dataframe(pd.DataFrame(evals), use_container_width=True)
+            st.dataframe(pd.DataFrame(evals), width="stretch")
 
     with sla_c2:
         st.markdown("**Support Agents & Workload**")
-        st.dataframe(pd.DataFrame(ticket_mgr.list_agents()), use_container_width=True)
+        st.dataframe(pd.DataFrame(ticket_mgr.list_agents()), width="stretch")
 
     all_tickets = ticket_mgr.list_tickets()
     if all_tickets:
@@ -361,7 +361,7 @@ with tab_tickets:
                     for t in all_tickets
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
         )
 
 with tab_pipeline:
@@ -460,13 +460,13 @@ with tab_pipeline:
                 }
                 for v in versions
             ]
-            st.dataframe(pd.DataFrame(rows), use_container_width=True)
+            st.dataframe(pd.DataFrame(rows), width="stretch")
     with q_col:
         st.markdown("**Quarantined Files**")
         try:
             q_items = pipeline.list_quarantine(actor=actor)
             if q_items:
-                st.dataframe(pd.DataFrame(q_items), use_container_width=True)
+                st.dataframe(pd.DataFrame(q_items), width="stretch")
             else:
                 st.caption("No quarantined files.")
         except UnauthorizedError as exc:
@@ -474,8 +474,8 @@ with tab_pipeline:
 
     jobs = pipeline.list_update_jobs()
     if jobs:
-        st.markdown("**Scheduled / Retry Jobs (15m → 30m → 60m)**")
-        st.dataframe(pd.DataFrame(jobs), use_container_width=True)
+        st.markdown("**Scheduled / Retry Jobs (15m, 30m, 60m)**")
+        st.dataframe(pd.DataFrame(jobs), width="stretch")
 
 with tab_monitoring:
     try:
@@ -492,14 +492,14 @@ with tab_monitoring:
         st.subheader("Recent Masked Query Telemetry")
         q_events = pipeline.monitoring.get_recent_query_events(limit=30)
         if q_events:
-            st.dataframe(pd.DataFrame(q_events), use_container_width=True)
+            st.dataframe(pd.DataFrame(q_events), width="stretch")
         else:
             st.caption("No query telemetry logged yet.")
 
         st.subheader("Audit & Security Events")
         a_events = pipeline.monitoring.get_recent_audit_events(limit=30)
         if a_events:
-            st.dataframe(pd.DataFrame(a_events), use_container_width=True)
+            st.dataframe(pd.DataFrame(a_events), width="stretch")
         else:
             st.caption("No audit events logged yet.")
     except UnauthorizedError as exc:

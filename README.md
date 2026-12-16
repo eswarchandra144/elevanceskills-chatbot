@@ -1,55 +1,52 @@
-# Real-Time Gen AI Customer Service Chatbot
+# Customer service chatbot
 
-An original production extension of the Nullclass / ElevanceSkills training FAQ chatbot (`customer_service_chatbot_LLM`), built cleanly on top of the baseline FAQ dataset (`dataset/dataset.csv`) with offline-first retrieval, security guardrails, multimodal verification, and automated evaluation suites.
+This project extends the `customer_service_chatbot_LLM` training app (`src/main.py`, `src/langchain_helper.py`, and `dataset/dataset.csv`) with six production features. It keeps the Streamlit and FAISS workflow from the course and adds optional Gemini (`google-genai`) support when `GOOGLE_API_KEY` is configured, while running locally with no external API key.
 
-## Implemented Capabilities
+## Features built on the training project
 
-### Baseline + Task 1: Production Knowledge Base Update, Monitoring & Rollback Pipeline
-- **Incremental Ingestion:** Processes only new or modified documents (`.csv`, `.txt`, `.md`, `.json`, `.pdf`, `.docx`) using SHA-256 content hashes in SQLite (`kb_store/pipeline_state.db`).
-- **Duplicate Detection & Quarantine:** Detects duplicate files and near-duplicate records (`rapidfuzz`) and quarantines corrupted, empty, unsupported, schema-invalid, or prompt-injected documents under `kb_store/quarantine/`.
-- **Immutable Versioning & Quality Gates:** Builds versioned FAISS indexes (`kb_store/versions/vXXXX/`), evaluates accuracy and grounding against `config/kb_eval_suite.json`, and rejects updates that degrade quality.
-- **Maintenance Window, Retries & Auto-Rollback:** Activates approved updates during the configured maintenance window, schedules failed updates for retry after **15, 30, and 60 minutes** (`APScheduler` + deterministic scheduler tick), and rolls back automatically if health checks fail within **5 minutes** of activation.
-- **Security & Telemetry:** Enforces role-based access control (`customer`, `support_agent`, `kb_editor`, `admin`), blocks prompt injections, masks PII/secrets (`mask_sensitive_data`), and logs latency, failures, confidence, and escalations in `kb_store/monitoring.db`.
+### Task 1: Knowledge base update, monitoring, and rollback pipeline
+`src/kb_pipeline.py`, `src/security.py`, and `src/monitoring.py` manage incremental ingestion over `dataset/` using SHA-256 content hashes stored in `kb_store/pipeline_state.db`. Unchanged files are skipped, exact duplicate files and near-duplicate Q&A entries (`rapidfuzz`) are filtered, and empty, unsupported, corrupted, or prompt-injected files are copied into `kb_store/quarantine/`.
 
-### Task 2: Multimodal Support & OCR Evidence Verification
-- **Multi-Format Analysis:** Processes customer messages alongside screenshots, invoices, PDFs (native text + scanned pages via `pymupdf`), and product images using `RapidOCR`.
-- **Structured Field Extraction & Cross-Checking:** Extracts order IDs, dates, amounts, product details, and error codes without inventing missing fields, and flags conflicts or blurry/low-quality images.
-- **File Security & PII Masking:** Validates magic bytes and blocks unsafe/active payloads as well as prompt-injection instructions hidden inside images or image metadata while masking PII/payment data in logs.
-- **30-Second Background Queue & Retention Cleanup:** Offloads requests exceeding 30 seconds into a persistent background queue with customer notifications, and deletes uploaded files automatically after the configured retention period.
+Each update builds an immutable FAISS snapshot under `kb_store/versions/` and runs accuracy, grounding, and out-of-domain refusal checks against `config/kb_eval_suite.json` before activation. Updates that reduce quality are rejected. Approved updates wait for the configured maintenance window, failed runs retry at 15, 30, and 60 minutes (`APScheduler` plus deterministic scheduler ticks), and unhealthy updates roll back automatically if health checks fail within five minutes. Role-based access control (`customer`, `support_agent`, `kb_editor`, `admin`), prompt-injection checks, sensitive-data masking, and latency/failure/confidence/escalation metrics are logged in `kb_store/monitoring.db`.
 
-### Task 3: Structured Support Ticket Workflow, Routing & SLA Engine
-- **Field Extraction & Clarification (`src/ticket_workflow.py`):** Extracts customer name, contact details, order IDs, products, issue summary, and evidence from unresolved conversations and prompts for missing mandatory details without inventing fields.
-- **Priority & Skill/Workload Routing:** Computes `P1`–`P4` priority from severity, sentiment, waiting time, customer impact, and SLA rules, and routes tickets by agent skill, availability, workload balance, and business hours (including `on_call_queue`, `after_hours_next_business_day`, and `unavailable_team_fallback`).
-- **Business-Calendar SLA & Runtime Updates:** Tracks business-minute SLAs excluding configured weekends and holidays, emits a warning at **75%** SLA consumption, auto-escalates on breach, and supports admin-only runtime SLA rule updates.
-- **Deduplication, Grouping & Masked Handoff:** Groups related issues, separates unrelated issues into distinct tickets, detects duplicate open requests, and produces PII-masked handoff summaries.
+### Task 2: Multimodal support and OCR verification
+`src/multimodal_ocr.py` handles screenshots, invoices, digital and scanned PDFs (`pymupdf`), and product images using `RapidOCR`, with optional Gemini vision support when `GOOGLE_API_KEY` is set. It extracts order IDs, dates, amounts, product details, and error codes without filling in missing values, compares them against the customer's message, and asks for a clearer upload or clarification on blurry images (`opencv` Laplacian variance) or mismatched values.
 
-### Task 4: Metadata-Aware, Temporal & Access-Controlled RAG Assistant
-- **Metadata Indexing (`src/policy_rag.py` & `dataset/knowledge_docs/policies.json`):** Indexes product documents, FAQs, policies, and troubleshooting guides with `version`, `product`, `region`, `access_level`, `effective_date`, and `expiry_date`.
-- **Temporal & Conflict Resolution:** Ignores future and expired policies for current questions, retrieves the active policy for customer-specified historical dates, and selects the latest applicable policy version when documents conflict (or asks for clarification when equally ranked policies conflict).
-- **Citations, Refusal & Guardrails:** Enforces RBAC access filtering, includes mandatory inline + structured citations, refuses when evidence is missing, detects unsupported claims (`verify_response_claims`), and strips/ignores malicious instructions embedded documents.
+Unsafe files (disguised headers or active PDF scripts) and prompt injections hidden inside image pixels or file metadata are rejected. Personal and payment details are masked in logs, requests taking more than 30 seconds move to a background queue with customer notifications, and uploaded files are deleted from disk once the retention period expires.
 
-### Task 5: Multilingual Sentiment Analysis & Escalation Engine
-- **6-Class Multilingual Sentiment (`src/sentiment_escalation.py`):** Identifies `positive`, `neutral`, `negative`, `frustrated`, `urgent`, and `sarcastic` messages across English, Spanish, Hindi/Hinglish, and French using current text plus conversation history and generates confidence scores.
-- **Policy-Preserving Tone & Escalation:** Adapts response tone without changing policy facts, triggers immediate escalation on repeated negative messages, high-risk issues (account compromise, duplicate payment, legal threats — even when phrased calmly), and unresolved negative conversations exceeding **15 minutes**.
-- **After-Hours Queueing & Audit:** Routes urgent after-hours complaints to `on_call_queue` and normal complaints to `next_working_day_queue`, recording escalation reason, activated condition, and PII-masked conversation summary.
+### Task 3: Structured support ticket workflow and SLA routing
+`src/ticket_workflow.py` turns unresolved conversations into structured tickets with customer, contact, order, product, issue, and evidence fields, asking for any missing mandatory details before creating a ticket. Priority (`P1` to `P4`) is scored from severity, sentiment, waiting time, customer impact, and SLA rules.
 
-### Task 6: Multilingual Support & 24-Hour Session Management
-- **3+ Additional Languages & Normalization (`src/multilingual_sessions.py`):** Supports English plus Spanish (`es`), Hindi/Hinglish (`hi`), and French (`fr`), handling code-switching, mid-chat language switching, spelling errors, transliterated inputs, multiple requests, and user corrections.
-- **Entity Preservation & Session Lifecycle:** Preserves exact customer names, order IDs, dates, and product codes, retains >= 10 messages of context per isolated `(customer_id, session_id)`, requests clarification on low language/intent confidence, expires sessions after **30 minutes** of inactivity, and restores conversation summaries if the customer returns within **24 hours** (otherwise starts a fresh session).
+Tickets route by agent skill, availability, workload, and business hours (`on_call_queue` for after-hours `P1` urgencies, `after_hours_next_business_day`, or `unavailable_team_fallback` when teams are offline or full). SLA tracking excludes configured weekends and holidays, warns at 75% elapsed time, escalates on breach, and supports admin-only runtime SLA updates. Duplicate open tickets are linked rather than duplicated, related sub-issues are grouped, unrelated issues are split, and handoff summaries mask PII.
 
-## Setup & Local Execution
+### Task 4: Metadata-aware and temporal policy RAG
+`src/policy_rag.py` and `dataset/knowledge_docs/policies.json` extend the training FAQs with product guides, policies, and troubleshooting docs carrying version, product, region, access level, effective date, and expiry date metadata.
 
-1. Create/activate the Python 3.11 virtual environment and install dependencies:
+Queries filter out unauthorized restricted documents, ignore expired and future policies for current questions, and retrieve the policy active on a customer's specified historical date. When active documents conflict, the assistant picks the latest applicable version or asks for clarification on ties, attaches source citations to factual answers, refuses when evidence is missing, catches unsupported numeric or factual claims (`verify_response_claims`), and strips prompt-injection instructions embedded in documents.
+
+### Task 5: Multilingual sentiment analysis and escalation
+`src/sentiment_escalation.py` classifies current messages and conversation history across six states (`positive`, `neutral`, `negative`, `frustrated`, `urgent`, `sarcastic`) with confidence scores and adapts reply tone without altering policy facts.
+
+Repeated negative messages, high-risk complaints (account compromise, duplicate payments, and legal threats, even when written calmly), and negative conversations unresolved past 15 minutes trigger escalation. Outside business hours, urgent complaints enter `on_call_queue` while normal complaints schedule for `next_working_day_queue`, and each escalation logs its reason, condition, and masked conversation summary.
+
+### Task 6: Multilingual chat and session management
+`src/multilingual_sessions.py` adds Spanish (`es`), Hindi and Romanized Hinglish (`hi`), and French (`fr`) alongside English, handling mixed-language turns, mid-chat language switching, spelling typos, transliteration, multi-request messages, and mid-conversation corrections while preserving names, order IDs, dates, and product codes.
+
+Sessions retain at least 10 messages of context (`context_window_messages: 24`), isolate simultaneous customers by `(customer_id, session_id)`, ask for clarification when language or intent confidence is low, end active sessions after 30 minutes of inactivity, and restore the conversation summary if the customer returns within 24 hours (starting a fresh session after 24 hours).
+
+## Setup and local testing
+
+1. Create a Python 3.11 virtual environment and install dependencies:
    ```powershell
    uv venv .venv --python 3.11
    uv pip install --python .venv\Scripts\python.exe -r requirements.txt
    ```
-2. Optional: Copy `.env.example` to `.env` and add `GOOGLE_API_KEY` if you want Gemini phrasing; otherwise the app runs 100% locally without external API keys.
-3. Run the Streamlit app:
+2. Optional: Copy `.env.example` to `.env` and add `GOOGLE_API_KEY` to enable optional Gemini phrasing. Without a key, all six modules run locally offline.
+3. Start the Streamlit app:
    ```powershell
    .venv\Scripts\streamlit.exe run src\main.py
    ```
-4. Run the automated test suites:
+4. Run all automated tests across Tasks 1 to 6:
    ```powershell
    .venv\Scripts\python.exe -m pytest tests -v
    ```

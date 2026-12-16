@@ -17,7 +17,7 @@ if str(ROOT_DIR) not in sys.path:
 from src.kb_pipeline import KnowledgeBasePipeline  # noqa: E402
 from src.langchain_helper import create_vector_db, get_pipeline, get_qa_chain  # noqa: E402
 from src.monitoring import utc_now  # noqa: E402
-from src.multilingual_ocr import MultimodalProcessor  # noqa: E402
+from src.multimodal_ocr import MultimodalProcessor  # noqa: E402
 from src.multilingual_sessions import MultilingualChatManager  # noqa: E402
 from src.policy_rag import PolicyRAGAssistant, verify_response_claims  # noqa: E402
 from src.security import ActorContext, UnauthorizedError  # noqa: E402

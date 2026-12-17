@@ -4,7 +4,7 @@ Record your screen at 1080p with clear microphone audio, save as MP4, WebM, or M
 
 ## 0:00 to 0:30 - Introduction and baseline project
 - Show the project folder (`elevanceskills-chatbot`) and explain that you built all six tasks on top of the training `customer_service_chatbot_LLM` app and its 76-row FAQ dataset (`dataset/dataset.csv`).
-- Show the running Streamlit app (`streamlit run src/main.py`) and point out the sidebar role selector (`customer`, `support_agent`, `kb_editor`, `admin`) and active KB version metric.
+- Show the running Streamlit app (live at https://elevanceskills-chatbot-pbgddrswmf5hzr9pivmudx.streamlit.app/ or local `streamlit run src/main.py`) and point out the sidebar role selector (`customer`, `support_agent`, `kb_editor`, `admin`) and active KB version metric.
 
 ## 0:30 to 1:15 - Task 1: Chatbot, KB pipeline, rollback, and monitoring
 - On the **Chatbot** tab, ask `"Do we have an EMI option?"` to show the grounded answer (`No`), confidence score, source citation, and masked query log.

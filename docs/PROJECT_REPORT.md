@@ -3,6 +3,10 @@
 ## 1. Project overview
 This project extends the `customer_service_chatbot_LLM` training application into a multi-module customer service system built on top of the original 76-row FAQ dataset (`dataset/dataset.csv`), FAISS retrieval, and the Streamlit interface (`src/main.py` and `src/langchain_helper.py`). All six internship tasks run locally without requiring paid API keys, while keeping optional Gemini integration (`google-genai`) available through `GOOGLE_API_KEY` in `.env` as covered in the course's Gemini modules.
 
+- Live app URL: https://elevanceskills-chatbot-pbgddrswmf5hzr9pivmudx.streamlit.app/
+- GitHub repository: https://github.com/eswarchandra144/elevanceskills-chatbot
+- Public datasets folder: https://drive.google.com/drive/folders/1kOD5Y73Ndh3XtsPPNLQY-GJv5spVOjmj
+
 ## 2. Architecture and implemented tasks
 
 ### Task 1: Knowledge base update, quality gate, and rollback pipeline
@@ -48,4 +52,4 @@ The chat manager supports English plus Spanish (`es`), Hindi and transliterated 
 Sessions retain up to 24 recent messages (at least 10 messages of context), isolate simultaneous customers by `(customer_id, session_id)`, ask for clarification on low language or intent confidence or ambiguous follow-ups, expire after 30 minutes of inactivity, and restore the saved summary if the customer returns within 24 hours (or start a fresh session after 24 hours).
 
 ## 3. Verification summary
-All automated checks pass on the completed codebase (`pytest tests -v`: 37 passed in 67.66s across `tests/test_task1_kb_pipeline.py` through `tests/test_task6_multilingual.py`), `src/main.py` imports cleanly, and the live Streamlit server passes its `/_stcore/health` probe (`200 ok`).
+All 37 automated tests pass across the completed codebase (`pytest tests -v` covering `tests/test_task1_kb_pipeline.py` through `tests/test_task6_multilingual.py`), `src/main.py` imports cleanly, and the live Streamlit deployment at https://elevanceskills-chatbot-pbgddrswmf5hzr9pivmudx.streamlit.app/ boots and serves all seven application tabs without authentication.

@@ -2,6 +2,12 @@
 
 This project extends the `customer_service_chatbot_LLM` training app (`src/main.py`, `src/langchain_helper.py`, and `dataset/dataset.csv`) with six production features. It keeps the Streamlit and FAISS workflow from the course and adds optional Gemini (`google-genai`) support when `GOOGLE_API_KEY` is configured, while running locally with no external API key.
 
+## Project links
+
+- Live Streamlit app: https://elevanceskills-chatbot-pbgddrswmf5hzr9pivmudx.streamlit.app/
+- Source code and tests: https://github.com/eswarchandra144/elevanceskills-chatbot
+- Public datasets folder: https://drive.google.com/drive/folders/1kOD5Y73Ndh3XtsPPNLQY-GJv5spVOjmj
+
 ## Features built on the training project
 
 ### Task 1: Knowledge base update, monitoring, and rollback pipeline

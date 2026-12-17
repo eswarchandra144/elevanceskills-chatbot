@@ -7,6 +7,7 @@ This project extends the `customer_service_chatbot_LLM` training app (`src/main.
 - Live Streamlit app: https://elevanceskills-chatbot-pbgddrswmf5hzr9pivmudx.streamlit.app/
 - Source code and tests: https://github.com/eswarchandra144/elevanceskills-chatbot
 - Public datasets folder: https://drive.google.com/drive/folders/1kOD5Y73Ndh3XtsPPNLQY-GJv5spVOjmj
+- Demo walkthrough video (`1920x1080` MP4, `04:03`): [demo/elevanceskills_chatbot_demo.mp4](demo/elevanceskills_chatbot_demo.mp4)
 
 ## Features built on the training project
 
